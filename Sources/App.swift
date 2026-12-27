@@ -96,7 +96,7 @@ private struct MainWindow: View {
         .windowResizability(.contentMinSize)
         .commands {
             CommandGroup(after: .appInfo) {
-                UpdateCommand(updates: studio.updates, show: lifecycle.bringForward)
+                UpdateCommand(updates: studio.updates, show: lifecycle.bringForward, install: studio.installUpdate)
                     .disabled(!studio.idle)
             }
             CommandGroup(replacing: .newItem) { }
@@ -137,7 +137,7 @@ struct Tray: View {
             studio.toggle()
         }.disabled(!studio.canToggle)
         Button("Show RippleType") { show() }
-        UpdateCommand(updates: studio.updates, show: show).disabled(!studio.idle)
+        UpdateCommand(updates: studio.updates, show: show, install: studio.installUpdate).disabled(!studio.idle)
         Button("Settings…") {
             AppPresentation.prepareToShowWindow()
             openSettings()
@@ -202,7 +202,9 @@ struct Panel: View {
                 SettingsLink { Image(systemName: "gearshape").font(.title3) }
                     .buttonStyle(.plain).help("Settings (⌘,)")
             }
-            if studio.idle { UpdateBanner(updates: studio.updates) }
+            if studio.idle || studio.phase == .updating {
+                UpdateBanner(updates: studio.updates, install: studio.installUpdate)
+            }
             controls
             if let notice = studio.notice {
                 HStack {

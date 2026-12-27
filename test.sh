@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 mkdir -p .build
 swiftc -swift-version 5 -g -parse-as-library Sources/{Models,Text,Engine,Stream,Microphone}.swift Tests/Checks.swift -o .build/checks
 .build/checks
-swiftc -swift-version 5 -g -parse-as-library Sources/{Models,Updates}.swift Tests/UpdateChecks.swift -o .build/update-checks
+swiftc -swift-version 5 -g -parse-as-library Sources/{Models,Updates,UpdateInstaller}.swift Tests/UpdateChecks.swift -o .build/update-checks
 .build/update-checks
 swiftc -swift-version 5 -parse-as-library Sources/AppPresentation.swift Tests/WindowChecks.swift -o .build/window-checks
 .build/window-checks

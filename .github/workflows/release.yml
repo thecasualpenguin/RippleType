@@ -43,8 +43,9 @@ jobs:
           if current:
               version = max(current, key=number)[1:]
           else:
-              major, minor, patch = max(map(number, [info["CFBundleShortVersionString"], *tags()]))
-              version = f"{major}.{minor}.{patch + 1}"
+              major, minor, patch = max(map(number, tags()), default=(0, 0, 0))
+              next_version = max(number(info["CFBundleShortVersionString"]), (major, minor, patch + 1))
+              version = ".".join(map(str, next_version))
           info["CFBundleShortVersionString"] = version
           info["CFBundleVersion"] = str(int(info["CFBundleVersion"]) + int(os.environ["GITHUB_RUN_NUMBER"]))
           path.write_bytes(plistlib.dumps(info, sort_keys=False))
@@ -63,6 +64,7 @@ jobs:
           archive="RippleType-${{ steps.version.outputs.version }}.zip"
           ditto -c -k --keepParent --norsrc .build/RippleType.app "$archive"
           unzip -tq "$archive"
+          .build/update-checks "$archive"
 
       - name: Publish and verify the update feed
         env:
@@ -85,7 +87,7 @@ jobs:
           for _ in 1 2 3 4 5; do
             if gh api "repos/$repo/releases" | jq -e --arg tag "$tag" --arg asset "$asset" '
               any(.[]; .tag_name == $tag and .draft == false and .prerelease == false and
-                any(.assets[]; .name == $asset and .state == "uploaded" and .size > 0))' >/dev/null; then
+                any(.assets[]; .name == $asset and .state == "uploaded" and .size > 0 and ((.digest // "") | startswith("sha256:"))))' >/dev/null; then
               echo "Verified $asset in the release feed."
               exit 0
             fi

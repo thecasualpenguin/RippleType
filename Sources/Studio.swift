@@ -3,7 +3,7 @@ import AVFoundation
 import UniformTypeIdentifiers
 
 enum Phase: String {
-    case idle = "Ready", permission = "Microphone access", loading = "Loading model",
+    case idle = "Ready", updating = "Updating", permission = "Microphone access", loading = "Loading model",
          listening = "Listening", finishing = "Finishing"
 }
 
@@ -269,6 +269,25 @@ enum Phase: String {
     func forgetModel() {
         defaults.set(customPaths.filter { $0 != modelID }, forKey: "customPaths")
         refresh()
+    }
+
+    func installUpdate() {
+        guard idle, !updates.checking, let release = updates.release else { return }
+        cancelCapture()
+        let alert = NSAlert()
+        alert.messageText = "Update to RippleType \(release.version)?"
+        alert.informativeText = "RippleType will download the GitHub build, back up this copy and restart. This build is ad hoc signed. macOS may ask for permissions again."
+        if !transcript.isEmpty || !draft.isEmpty {
+            alert.informativeText += "\n\nUnsaved transcript text will be lost. Cancel and choose Save As to keep it."
+        }
+        alert.addButton(withTitle: "Update and Restart")
+        alert.addButton(withTitle: "Cancel").keyEquivalent = "\u{1b}"
+        guard alert.runModal() == .alertFirstButtonReturn, idle else { return }
+        phase = .updating
+        Task {
+            await updates.install(release)
+            phase = .idle
+        }
     }
 
     func toggle(shortcut: Bool = false) {

@@ -8,8 +8,8 @@
     <key>CFBundleExecutable</key><string>RippleType</string>
     <key>CFBundleIconFile</key><string>RippleType</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleVersion</key><string>10</string>
-    <key>CFBundleShortVersionString</key><string>1.5.2</string>
+    <key>CFBundleVersion</key><string>13</string>
+    <key>CFBundleShortVersionString</key><string>1.5.5</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSMicrophoneUsageDescription</key><string>RippleType uses the microphone for continuous, on-device dictation in English and Chinese.</string>

@@ -21,9 +21,11 @@ To update the installed copy on this Mac from source, save your transcript, quit
 
 Starting with 1.5, RippleType checks [GitHub Releases](https://github.com/thecasualpenguin/RippleType/releases) at launch and every 24 hours while running. The waveform menu and the RippleType app menu both offer **Check for Updates…**. Turn off scheduled checks in **Settings → Dictation**.
 
-When a newer packaged version is available, the main window shows a prompt between dictation sessions. **Later** hides that version for 24 hours. A manual check shows it again. **View Update…** opens the release on GitHub. Download the versioned ZIP, save your work, quit the app, then unzip and replace the installed copy. The app never installs code automatically.
+Starting with 1.5.4, click **Update** in the main window or **Update to RippleType…** in the app or waveform menu. Save any unsaved transcript, then choose **Update and Restart**. **Later** hides that version for 24 hours. A manual check shows it again. Earlier versions open the GitHub page and require one manual upgrade.
 
-Only release metadata is requested. No recordings, transcripts, model names, or file paths are sent. If the repository is private, install the GitHub CLI and sign in with `gh auth login` using an account with read access. RippleType can use `gh` from Homebrew in `/opt/homebrew/bin` or `/usr/local/bin`. Sign in to GitHub in the browser to download a private release. Offline checks stay quiet. A manual check reports connection errors.
+RippleType pauses new dictation while updating. It checks the ZIP against GitHub’s SHA-256 digest and verifies the app identifier, version and code signature before replacing the app. The app must be named `RippleType.app` in a writable folder. If macOS refuses to launch the new copy, the helper attempts to restore the previous one. A backup is kept in `~/Library/Application Support/RippleType/Backups/RippleType-previous.zip`. The checksum comes from the same GitHub repository as the download. Ad hoc signing does not authenticate a developer identity.
+
+Automatic checks request release metadata. The ZIP downloads only after confirmation. No recordings, transcripts, model names or file paths are sent. For a private repository, install the GitHub CLI and run `gh auth login` with read access. RippleType uses Homebrew’s `gh` from `/opt/homebrew/bin` or `/usr/local/bin`. Offline checks stay quiet. A manual check reports connection errors.
 
 ## Floating preview
 
@@ -94,6 +96,6 @@ These tests do not activate the microphone. Only the optional `--typing` test po
 
 Push to `main` to run [Release RippleType](.github/workflows/release.yml). GitHub Actions tests the project, builds on Apple silicon, and publishes the ZIP as a stable release. The workflow checks that the app can find the uploaded asset in the release feed. No local publishing command is required. If several pushes arrive during a build, the latest commit takes priority.
 
-The workflow increments the highest patch version among stable Git tags and the version in Info.plist. It updates the build copy only. A retry of an already tagged commit reuses its version. The workflow needs GitHub Actions enabled and write access to repository contents.
+The workflow increments the highest stable Git tag’s patch version, using the version in Info.plist as a minimum. It updates the build copy only. A retry of an already tagged commit reuses its version. The workflow needs GitHub Actions enabled and write access to repository contents.
 
 GitHub-hosted builds use ad hoc signing without notarization. They do not carry your Mac’s signing identity and macOS may block a downloaded copy or require new permissions. The local installer uses your configured identity and the version in the source checkout. Once a release is published, choose **Check for Updates…** to test it immediately.

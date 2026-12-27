@@ -31,6 +31,8 @@ clang++ -O3 -std=c++17 -I "$src/ggml/include" -I "$src/include" Engine.cpp "${li
     -o "$app/MacOS/RippleEngine"
 codesign --force --sign "${SIGN_IDENTITY:--}" --timestamp=none "$app/MacOS/RippleEngine"
 if [[ ${1:-} == --helper ]]; then exit 0; fi
+swiftc -O -swift-version 5 Tools/RippleRelaunch.swift -o "$app/MacOS/RippleRelaunch"
+codesign --force --sign "${SIGN_IDENTITY:--}" --timestamp=none "$app/MacOS/RippleRelaunch"
 swiftc -O -swift-version 5 -parse-as-library Sources/*.swift -framework Carbon \
     -o "$app/MacOS/RippleType"
 plutil -lint "$app/Info.plist"
