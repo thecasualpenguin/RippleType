@@ -11,9 +11,19 @@ Local English and Chinese dictation for this Apple silicon Mac. The installed ap
 
 The waveform menu bar icon reopens the window. Use the gear or **Command + comma** to open Settings. In **Dictation**, choose **Change** and press the desired shortcut. Esc cancels. Reset restores Control + Option + Space. Choose a language and model between sessions. Each language remembers its last model.
 
-**Settings → Dictation → Hide Dock icon** persists after quitting and relaunching. Double-click RippleType in Applications or use **Show RippleType** in the menu bar to bring the main window forward. Both actions respect the saved Dock setting.
+**Settings → Dictation → Hide Dock icon when windows are closed or minimized** keeps the waveform available after you close or minimize the last window. While the main window or Settings is visible, RippleType appears in the Dock so it can own the app menu. If macOS hides your menu bar, move the pointer to the top edge to reveal it. This setting persists across launches. Double-click RippleType in Applications or use **Show RippleType** in the waveform menu to reopen the window.
 
 **Command + W** closes the focused window and keeps the menu bar app running. **Command + M** minimizes the window. **Command + Q** quits RippleType.
+
+## Updates
+
+To update the installed copy on this Mac from source, save your transcript, quit RippleType and double-click **Install RippleType.command**. It builds with the local signing identity, backs up the existing app in `dist`, and swaps in the verified build at `/Applications/my_applications/RippleType.app`. It then reopens the app and checks that RippleType owns the menu bar. Installing locally is independent of GitHub publication.
+
+Starting with 1.5, RippleType checks [GitHub Releases](https://github.com/thecasualpenguin/RippleType/releases) at launch and every 24 hours while running. The waveform menu and the RippleType app menu both offer **Check for Updates…**. Turn off scheduled checks in **Settings → Dictation**.
+
+When a newer packaged version is available, the main window shows a prompt between dictation sessions. **Later** hides that version for 24 hours. A manual check shows it again. **View Update…** opens the release on GitHub. Download the versioned ZIP, save your work, quit the app, then unzip and replace the installed copy. The app never installs code automatically.
+
+Only release metadata is requested. No recordings, transcripts, model names, or file paths are sent. If the repository is private, install the GitHub CLI and sign in with `gh auth login` using an account with read access. RippleType can use `gh` from Homebrew in `/opt/homebrew/bin` or `/usr/local/bin`. Sign in to GitHub in the browser to download a private release. Offline checks stay quiet. A manual check reports connection errors.
 
 ## Floating preview
 
@@ -68,8 +78,9 @@ Audio is processed locally by a bundled whisper.cpp helper using Metal. Synced f
 
 Run from this directory with Xcode tools, Git, and CMake installed.
 
-- `bash build.sh` builds and signs `.build/RippleType.app` locally. The first build downloads pinned whisper.cpp v1.8.2 to `~/Library/Caches/RippleType`. The local signing identity identifier is in that cache’s `signing-identity` file. Set `SIGN_IDENTITY` to override it.
-- `bash test.sh` checks the audio converter, silence, long continuous input, finalization, and stable text handling.
+- Builds use the checked-in `RippleType.icns`. After changing the artwork, regenerate it with `swift Icon.swift && iconutil -c icns .build/RippleType.iconset -o RippleType.icns` on a Mac with access to the icon services.
+- `bash build.sh` builds and signs `.build/RippleType.app` locally. The first build downloads pinned whisper.cpp v1.8.2 to `~/Library/Caches/RippleType`. Set `RIPPLETYPE_CACHE` to use another cache folder. Set `SIGN_IDENTITY` or put the signing identity identifier in the cache’s `signing-identity` file. With neither configured the build uses an ad hoc signature.
+- `bash test.sh` checks the audio converter, silence, long continuous input, finalization, stable text handling, window activation policy, and update behavior using simulated GitHub responses.
 - `bash test.sh --settings` covers shortcut registration, model migration, saved files, resume, and paste-on-stop with a simulated text field.
 - `bash test.sh --typing` tests a standard editor, a custom editor and a simulated I-beam click with real Accessibility hit-testing. It sends an English and Chinese sample only after checking the disposable editor's process. The test process needs Accessibility access.
 - `bash test.sh --wechat` checks focus with WeChat’s main chat window open. With RippleType running it switches apps and checks interruption and resume. It does not type into WeChat. The test process needs Accessibility access.
@@ -78,5 +89,9 @@ Run from this directory with Xcode tools, Git, and CMake installed.
 - `Tests/Preview.swift` renders sample windows when compiled with the sources and `-D PREVIEW`.
 
 These tests do not activate the microphone. Only the optional `--typing` test posts keystrokes, exclusively to its own disposable editor.
-# RippleType
-# RippleType
+
+## Publish a version
+
+1. Set a higher `CFBundleShortVersionString` (such as `1.6` or `1.5.1`) and increment `CFBundleVersion` in `Info.plist`. Commit the changes on `main`.
+2. From a clean checkout on the signing Mac, run `bash release.sh`. It runs the tests, pushes the source to `thecasualpenguin/RippleType`, builds the app, verifies the signature, and creates the tag and GitHub release with the ZIP attached. The GitHub CLI needs write access. The script uses local signing and does not notarize the app.
+3. Check the release page. For example, version 1.6 needs the tag `v1.6` and the uploaded asset `RippleType-1.6.zip`. Commits, tags alone, draft releases and prereleases do not trigger prompts.
