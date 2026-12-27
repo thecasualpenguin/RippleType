@@ -79,3 +79,4 @@ Run from this directory with Xcode tools, Git, and CMake installed.
 
 These tests do not activate the microphone. Only the optional `--typing` test posts keystrokes, exclusively to its own disposable editor.
 # RippleType
+# RippleType
