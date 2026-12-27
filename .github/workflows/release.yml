@@ -1,0 +1,95 @@
+name: Release RippleType
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rippletype-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Select the next release version
+        id: version
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, plistlib, re, subprocess
+
+          path = pathlib.Path("Info.plist")
+          info = plistlib.loads(path.read_bytes())
+          def number(tag):
+              parts = list(map(int, tag.removeprefix("v").split(".")))
+              return tuple(parts + [0] * (3 - len(parts)))
+
+          def tags(*args):
+              output = subprocess.check_output(["git", "tag", *args], text=True)
+              return [t for t in output.splitlines() if re.fullmatch(r"v[0-9]+\.[0-9]+(?:\.[0-9]+)?", t)]
+
+          current = tags("--points-at", "HEAD")
+          if current:
+              version = max(current, key=number)[1:]
+          else:
+              major, minor, patch = max(map(number, [info["CFBundleShortVersionString"], *tags()]))
+              version = f"{major}.{minor}.{patch + 1}"
+          info["CFBundleShortVersionString"] = version
+          info["CFBundleVersion"] = str(int(info["CFBundleVersion"]) + int(os.environ["GITHUB_RUN_NUMBER"]))
+          path.write_bytes(plistlib.dumps(info, sort_keys=False))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print(f"version={version}", file=output)
+          print(f"Building RippleType {version}")
+          PY
+
+      - name: Test and build on Apple silicon
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          bash test.sh
+          SIGN_IDENTITY=- bash build.sh
+          codesign --verify --deep --strict .build/RippleType.app
+          archive="RippleType-${{ steps.version.outputs.version }}.zip"
+          ditto -c -k --keepParent --norsrc .build/RippleType.app "$archive"
+          unzip -tq "$archive"
+
+      - name: Publish and verify the update feed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          tag="v$VERSION"
+          asset="RippleType-$VERSION.zip"
+          if [[ "$(gh api "repos/$repo/commits/main" --jq .sha)" != "$GITHUB_SHA" ]]; then
+            echo "A newer push superseded this build."
+            exit 0
+          fi
+          if ! gh release view "$tag" --repo "$repo" --json tagName >/dev/null 2>&1; then
+            gh release create "$tag" "$asset" --repo "$repo" --target "$GITHUB_SHA" \
+              --title "RippleType $VERSION" --latest \
+              --notes "Apple silicon, macOS 14+. This build is ad hoc signed and is not notarized. Save your transcript and quit RippleType before replacing the app."
+          fi
+          for _ in 1 2 3 4 5; do
+            if gh api "repos/$repo/releases" | jq -e --arg tag "$tag" --arg asset "$asset" '
+              any(.[]; .tag_name == $tag and .draft == false and .prerelease == false and
+                any(.assets[]; .name == $asset and .state == "uploaded" and .size > 0))' >/dev/null; then
+              echo "Verified $asset in the release feed."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::The updater cannot find $asset in a published stable release."
+          exit 1

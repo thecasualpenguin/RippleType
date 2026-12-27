@@ -90,8 +90,10 @@ Run from this directory with Xcode tools, Git, and CMake installed.
 
 These tests do not activate the microphone. Only the optional `--typing` test posts keystrokes, exclusively to its own disposable editor.
 
-## Publish a version
+## Automatic releases
 
-1. Set a higher `CFBundleShortVersionString` (such as `1.6` or `1.5.1`) and increment `CFBundleVersion` in `Info.plist`. Commit the changes on `main`.
-2. From a clean checkout on the signing Mac, run `bash release.sh`. It runs the tests, pushes the source to `thecasualpenguin/RippleType`, builds the app, verifies the signature, and creates the tag and GitHub release with the ZIP attached. The GitHub CLI needs write access. The script uses local signing and does not notarize the app.
-3. Check the release page. For example, version 1.6 needs the tag `v1.6` and the uploaded asset `RippleType-1.6.zip`. Commits, tags alone, draft releases and prereleases do not trigger prompts.
+Push to `main` to run [Release RippleType](.github/workflows/release.yml). GitHub Actions tests the project, builds on Apple silicon, and publishes the ZIP as a stable release. The workflow checks that the app can find the uploaded asset in the release feed. No local publishing command is required. If several pushes arrive during a build, the latest commit takes priority.
+
+The workflow increments the highest patch version among stable Git tags and the version in Info.plist. It updates the build copy only. A retry of an already tagged commit reuses its version. The workflow needs GitHub Actions enabled and write access to repository contents.
+
+GitHub-hosted builds use ad hoc signing without notarization. They do not carry your Mac’s signing identity and macOS may block a downloaded copy or require new permissions. The local installer uses your configured identity and the version in the source checkout. Once a release is published, choose **Check for Updates…** to test it immediately.
